@@ -26,10 +26,10 @@
 #include <algorithm>
 
 
-#if COMPILE_CUDA && ! (defined(__NVCC__) || defined(__HIP__))
+#if COMPILE_CUDA && ! (defined(__NVCC__) || defined(__HIP__) || defined(__MUSACC__))
     #error \
         "Attempted to compile gpu_config.cpp in GPU-accelerated mode with a non-GPU compiler. "\
-        "Please compile this file with a CUDA (nvcc) or ROCm (hipcc) compiler."
+        "Please compile this file with a CUDA (nvcc), ROCm (hipcc), or MUSA (mcc) compiler."
 #endif
 
 
@@ -39,6 +39,9 @@
 #endif
 #if COMPILE_CUDA && defined(__HIP__)
     #include "quest/src/gpu/cuda_to_hip.hpp"
+#endif
+#if COMPILE_CUDA && defined(__MUSACC__)
+    #include "quest/src/gpu/cuda_to_musa.hpp"
 #endif
 
 

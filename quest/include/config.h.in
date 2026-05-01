@@ -39,6 +39,7 @@
     defined(COMPILE_MPI)                  || \
     defined(COMPILE_CUDA)                 || \
     defined(COMPILE_HIP)                  || \
+    defined(COMPILE_MUSA)                 || \
     defined(COMPILE_CUQUANTUM)            || \
     defined(NUMA_AWARE)                   || \
     defined(INCLUDE_DEPRECATED_FUNCTIONS) || \
@@ -89,6 +90,7 @@
 
 // not consulted by src (included for book-keeping)
 #cmakedefine01 COMPILE_HIP
+#cmakedefine01 COMPILE_MUSA
 
 
 
@@ -120,6 +122,7 @@
     ! defined(COMPILE_MPI)                  || \
     ! defined(COMPILE_CUDA)                 || \
     ! defined(COMPILE_HIP)                  || \
+    ! defined(COMPILE_MUSA)                 || \
     ! defined(COMPILE_CUQUANTUM)            || \
     ! defined(NUMA_AWARE)                   || \
     ! defined(INCLUDE_DEPRECATED_FUNCTIONS) || \
@@ -146,6 +149,7 @@
     ! (COMPILE_MPI                  == 0 || COMPILE_MPI                  == 1) || \
     ! (COMPILE_CUDA                 == 0 || COMPILE_CUDA                 == 1) || \
     ! (COMPILE_HIP                  == 0 || COMPILE_HIP                  == 1) || \
+    ! (COMPILE_MUSA                 == 0 || COMPILE_MUSA                 == 1) || \
     ! (COMPILE_CUQUANTUM            == 0 || COMPILE_CUQUANTUM            == 1) || \
     ! (NUMA_AWARE                   == 0 || NUMA_AWARE                   == 1) || \
     ! (INCLUDE_DEPRECATED_FUNCTIONS == 0 || INCLUDE_DEPRECATED_FUNCTIONS == 1) || \

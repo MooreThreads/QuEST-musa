@@ -34,8 +34,8 @@
 #endif
 
 // cuda keyword 'register' is misinterpreted by HIP
-#if defined(__NVCC__)
-    #define REGISTER register
+#if defined(__NVCC__) || defined(__MUSACC__)
+    #define REGISTER
 #elif defined(__HIP__)
     #define REGISTER
 #endif

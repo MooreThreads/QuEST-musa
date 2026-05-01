@@ -169,6 +169,13 @@ option(
 )
 message(STATUS "AMD GPU acceleration is turned ${ENABLE_HIP}. Set ENABLE_HIP to modify.")
 
+option(
+  ENABLE_MUSA
+  "Whether QuEST will be built with support for Moore Threads GPU acceleration. Turned OFF by default."
+  OFF
+)
+message(STATUS "Moore Threads GPU acceleration is turned ${ENABLE_MUSA}. Set ENABLE_MUSA to modify.")
+
 
 # Deprecated API
 option(
@@ -196,8 +203,16 @@ if (ENABLE_CUDA AND ENABLE_HIP)
   message(FATAL_ERROR "QuEST cannot support CUDA and HIP simultaneously.")
 endif()
 
+if (ENABLE_CUDA AND ENABLE_MUSA)
+  message(FATAL_ERROR "QuEST cannot support CUDA and MUSA simultaneously.")
+endif()
 
-if ((ENABLE_CUDA OR ENABLE_HIP) AND FLOAT_PRECISION STREQUAL 4)
+if (ENABLE_HIP AND ENABLE_MUSA)
+  message(FATAL_ERROR "QuEST cannot support HIP and MUSA simultaneously.")
+endif()
+
+
+if ((ENABLE_CUDA OR ENABLE_HIP OR ENABLE_MUSA) AND FLOAT_PRECISION STREQUAL 4)
   message(FATAL_ERROR "Quad precision is not supported on GPU. Please disable GPU acceleration or lower precision.")
 endif()
 
@@ -248,6 +263,10 @@ if (VERBOSE_LIB_NAME)
 
   if (ENABLE_HIP)
     string(CONCAT LIB_NAME ${LIB_NAME} "+hip")
+  endif()
+
+  if (ENABLE_MUSA)
+    string(CONCAT LIB_NAME ${LIB_NAME} "+musa")
   endif()
 
   if (ENABLE_CUQUANTUM)
@@ -409,14 +428,6 @@ endif()
 # HIP
 if (ENABLE_HIP)
 
-  # if generation fails (hip::amdhip64 not found), users can try setting
-  # CMAKE_MODULE_PATH to '/opt/rocm/cmake' or '/opt/rocm/hip/lib/cmake/hip'
-  # (suitable when shared library libamdhip64.so is located in /opt/rocm/lib/
-  #  or /opt/rocm/hip/lib/ respectively). We avoid setting CMAKE_MODULE_PATH
-  # pre-emptively since it made successful generation less likely in our tests!
-  # example: list(APPEND CMAKE_MODULE_PATH "/opt/rocm/cmake"). Users should
-  # also add '/opt/rocm/bin' or '/opt/rocm/hip/bin' to their $PATH env-var.
-
   enable_language(HIP)
   set(CMAKE_HIP_STANDARD_REQUIRED ON)
   set_property(TARGET QuEST PROPERTY HIP_STANDARD 20)
@@ -425,6 +436,52 @@ if (ENABLE_HIP)
   message(STATUS "Found HIP: " ${HIP_VERSION})
 
   target_link_libraries(QuEST PRIVATE hip::host)
+
+endif()
+
+
+# MUSA
+if (ENABLE_MUSA)
+
+  find_path(MUSA_TOOLKIT_ROOT
+    NAMES include/musa.h
+    PATHS ENV MUSA_HOME /usr/local/musa
+    DOC "MUSA SDK root directory"
+  )
+
+  if(NOT MUSA_TOOLKIT_ROOT)
+    message(FATAL_ERROR "MUSA SDK not found. Set MUSA_HOME or install to /usr/local/musa.")
+  endif()
+
+  find_program(MUSA_MCC_EXECUTABLE NAMES mcc
+    PATHS "${MUSA_TOOLKIT_ROOT}/bin" DOC "MUSA mcc compiler")
+
+  if(NOT MUSA_MCC_EXECUTABLE)
+    message(FATAL_ERROR "mcc compiler not found in ${MUSA_TOOLKIT_ROOT}/bin")
+  endif()
+
+  set(MUSA_INCLUDE_DIRS "${MUSA_TOOLKIT_ROOT}/include")
+
+  find_library(MUSA_RUNTIME_LIBRARY NAMES musart
+    PATHS "${MUSA_TOOLKIT_ROOT}/lib" DOC "MUSA runtime library")
+  find_library(MUSA_DRIVER_LIBRARY NAMES musa
+    PATHS "${MUSA_TOOLKIT_ROOT}/lib" DOC "MUSA driver library")
+
+  if(NOT DEFINED MUSA_ARCH OR MUSA_ARCH STREQUAL "")
+    execute_process(
+      COMMAND python3 -c "from torch_musa.testing import get_musa_arch; print(get_musa_arch())"
+      OUTPUT_VARIABLE _musa_arch_detected OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(_musa_arch_detected AND NOT _musa_arch_detected STREQUAL "")
+      set(MUSA_ARCH "${_musa_arch_detected}" CACHE STRING "MUSA GPU arch")
+    else()
+      set(MUSA_ARCH "31" CACHE STRING "MUSA GPU arch (default: mp_31 for S5000)")
+    endif()
+  endif()
+
+  message(STATUS "MUSA SDK: ${MUSA_TOOLKIT_ROOT}, mcc: ${MUSA_MCC_EXECUTABLE}, arch: mp_${MUSA_ARCH}")
+
+  target_include_directories(QuEST PRIVATE ${MUSA_INCLUDE_DIRS})
+  target_link_libraries(QuEST PRIVATE ${MUSA_RUNTIME_LIBRARY} ${MUSA_DRIVER_LIBRARY})
 
 endif()
 
@@ -451,7 +508,7 @@ set(INCLUDE_DEPRECATED_FUNCTIONS ${ENABLE_DEPRECATED_API})
 
 
 # (for the love of God cmake, create a concise syntax for this)
-if (ENABLE_CUDA OR ENABLE_HIP)
+if (ENABLE_CUDA OR ENABLE_HIP OR ENABLE_MUSA)
   set(COMPILE_CUDA 1)
 else()
   set(COMPILE_CUDA 0)
@@ -466,6 +523,7 @@ set(DISABLE_DEPRECATION_WARNINGS ${DISABLE_DEPRECATION_WARNINGS})
 
 # these do not appear in src but are saved for record-keeping in config.h.in
 set(COMPILE_HIP ${ENABLE_HIP})
+set(COMPILE_MUSA ${ENABLE_MUSA})
 
 
 

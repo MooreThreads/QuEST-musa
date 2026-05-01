@@ -1064,7 +1064,19 @@ void thrust_statevec_initDebugState_sub(Qureg qureg) {
     qindex n = util_getGlobalIndexOfFirstLocalAmp(qureg);
     cu_qcomp init = getCuQcomp(2*n/10., (2*n+1)/10.);
 
-    thrust::sequence(getStartPtr(qureg), getEndPtr(qureg), init, step);
+    // MUSA Thrust's sequence() doesn't support custom types like cu_qcomp,
+    // so we use for_each with a counting_iterator instead
+    auto startPtr = getStartPtr(qureg);
+    qindex numAmps = qureg.numAmpsPerNode;
+    cu_qcomp capturedInit = init;
+    cu_qcomp capturedStep = step;
+    thrust::for_each(
+        thrust::make_counting_iterator((qindex)0),
+        thrust::make_counting_iterator(numAmps),
+        [=] __device__ (qindex i) {
+            startPtr[i] = capturedInit + getCuQcomp(capturedStep.x * i, capturedStep.y * i);
+        }
+    );
 }
 
 

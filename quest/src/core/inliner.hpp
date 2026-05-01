@@ -42,6 +42,11 @@
     // declare that all INLINE functions can be invoked by kernels
     #define INLINE inline __attribute__((always_inline)) __device__ __host__
 
+#elif defined(__MUSACC__)
+
+    // MUSA (mcc) has similar syntax to CUDA, with __device__ __host__ qualifiers
+    #define INLINE __forceinline__ __device__ __host__
+
 #elif defined(_MSC_VER) || defined(__INTEL_COMPILER)
 
     // MSVC and Intel compilers define '__forceinline'

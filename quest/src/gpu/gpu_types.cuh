@@ -28,6 +28,8 @@
     #include <cuComplex.h>
 #elif defined(__HIP__)
     #include "quest/src/gpu/cuda_to_hip.hpp"
+#elif defined(__MUSACC__)
+    #include "quest/src/gpu/cuda_to_musa.hpp"
 #endif
 
 #include <array>
@@ -151,7 +153,7 @@ __host__ inline std::array<cu_qcomp,16> unpackMatrixToCuQcomps(CompMatr2 in) {
 ///   to make the algebra implementation-agnostic
 
 
-#if defined(__NVCC__)
+#if defined(__NVCC__) || defined(__MUSACC__)
 
 INLINE cu_qcomp operator + (const cu_qcomp& a, const cu_qcomp& b) {
     cu_qcomp out = {
